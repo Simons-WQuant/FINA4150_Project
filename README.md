@@ -1,26 +1,18 @@
 # FINA4150 Project 4
 
-Group project code and data for pricing SPX up-and-out European calls with
-Monte Carlo simulation.
+Group project code and data for pricing SPX up-and-out European calls with Monte Carlo simulation.
 
-## Team workflow
+## Volatility surface work
 
-- Keep `main` runnable and use one branch per task, for example
-  `data/market-inputs`, `surface/spline-comparison`, and `mc/barrier-pricing`.
-- Open a pull request to merge each finished task into `main`; ask another
-teammate to review it and confirm the shared interface still works.
-- Keep reusable calculations in `.py` files. Use notebooks for exploration,
-plots, and presentation of results.
-- Do not commit virtual environments, caches, or generated temporary files.
+The repository contains the current extracted quotes, the smile and local-volatility implementation, and a comparison of PCHIP and cubic-spline maturity interpolation.
 
-## Current volatility-surface code
+- `vol_surface.py`: fits the smiles and exposes `sigma_loc(t, S)` for Monte Carlo.
+- `compare_surfaces.py`: runs both interpolation methods and writes comparison diagnostics.
+- `README_vol_surface.md`: model assumptions, API, checks, and limitations.
+- `vol_surface_comparison/method_comparison.md`: current provisional comparison and Monte Carlo handoff.
+- `spx_vol_surface_inputs_2026-11-18.csv`: quote input used for the current run.
 
-The current quote file is `spx_vol_surface_inputs_2026-11-18.csv`. The surface
-builder in `vol_surface.py` supports PCHIP and cubic-spline maturity
-interpolation with the same `sigma_loc(t, S)` interface. Run
-`compare_surfaces.py` to produce the provisional comparison, and see
-`README_vol_surface.md` for the API, checks, and data assumptions. Rerun the
-comparison with the updated quote file when it arrives.
+The assignment PDF is not included in this GitHub repository. Keep using the copy distributed to the group.
 
 ## Setup and run
 
@@ -30,15 +22,16 @@ python vol_surface.py
 python compare_surfaces.py
 ```
 
-The scripts write diagnostics and plots into `vol_surface_outputs/` and
-`vol_surface_comparison/`. Generated
-outputs can be reviewed locally; add selected final tables and figures to the
-repository when the group agrees they are ready to share.
+The scripts regenerate the diagnostic tables and plots under `vol_surface_outputs/` and `vol_surface_comparison/`. The current cubic-spline surface has an invalid local-variance grid cell noted in the comparison report; review that limitation before using it for Monte Carlo.
 
-## Project files
+When revised quotes arrive, rerun the comparison with:
 
-- `Project4.pdf`: assignment specification.
-- `spx_vol_surface_inputs_2026-11-18.csv`: current extracted option quotes.
-- `vol_surface.py`: current smile fitting and local-volatility implementation.
-- `README_vol_surface.md`: surface methodology, API, and current limitations.
+```bash
+python compare_surfaces.py --input PATH_TO_QUOTES.csv --data-label updated_quotes
+```
 
+## Team workflow
+
+- Keep `main` runnable; use a branch per task and open a pull request for review.
+- Keep reusable calculations in Python files. Avoid committing virtual environments, caches, and temporary files.
+- Coordinate Monte Carlo inputs and random seeds with the surface implementation before comparing prices.
