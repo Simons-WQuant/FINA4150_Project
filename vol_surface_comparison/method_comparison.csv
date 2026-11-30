@@ -1,0 +1,3 @@
+method,quote_rmse_iv,negative_calendar_cells,min_calendar_increment,negative_strike_convexity_cells,invalid_local_variance_cells,min_local_variance,max_local_variance
+pchip,0.0071683682264811225,0,2.7711093079120508e-05,0,0,0.006007851419943809,6.911519433014516
+cubic_spline,0.007168368226481123,1,-5.467930302861107e-07,0,1,-0.0009311286307006414,3.7631534541648075
