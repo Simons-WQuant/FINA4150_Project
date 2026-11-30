@@ -1,0 +1,10 @@
+case,estimator,monitoring,status,pchip_price,pchip_se,cubic_spline_price,cubic_spline_se,difference_cubic_minus_pchip,difference_se,difference_se_type,difference_ci95_low,difference_ci95_high,n_paths,seed,time_steps
+case1,simple,daily,pending,,,,,,,,,,,,
+case1,antithetic,daily,pending,,,,,,,,,,,,
+case1,control_variate,daily,pending,,,,,,,,,,,,
+case2,simple,daily,pending,,,,,,,,,,,,
+case2,antithetic,daily,pending,,,,,,,,,,,,
+case2,control_variate,daily,pending,,,,,,,,,,,,
+case3,simple,weekly,pending,,,,,,,,,,,,
+case3,antithetic,weekly,pending,,,,,,,,,,,,
+case3,control_variate,weekly,pending,,,,,,,,,,,,
