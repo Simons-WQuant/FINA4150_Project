@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Notebook and operating-system artifacts
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
+
+# Other course projects are outside this repository's scope
+Project1.pdf
+Project2.pdf
+Project3.pdf
+
