@@ -9,20 +9,28 @@ It supports `pchip` and `cubic_spline` maturity interpolation.
 From the course folder, run:
 
 ```powershell
-python Project/vol_surface.py
-python Project/vol_surface.py --method cubic_spline --output-dir Project/vol_surface_comparison/cubic_spline
-python Project/compare_surfaces.py
+python vol_surface.py
+python vol_surface.py --method cubic_spline --output-dir vol_surface_comparison/cubic_spline
+python compare_surfaces.py
 ```
 
 The scripts use Python's standard library and NumPy. The single-method CLI
-writes to `Project/vol_surface_outputs/` by default. The comparison CLI writes
-both methods and their comparison to `Project/vol_surface_comparison/` and
+writes to `vol_surface_outputs/` by default. The comparison CLI writes
+both methods and their comparison to `vol_surface_comparison/` and
 labels the current CSV provisional.
+
+Open `vol_surface_3d.html` in a browser for an interactive surface
+viewer. Drag to rotate, scroll to zoom, and select either interpolation method
+or volatility measure. Regenerate it after replacing the quote file with:
+
+```powershell
+python generate_3d_surface.py --input UPDATED_QUOTES.csv
+```
 
 When the revised data arrives, rerun with its path:
 
 ```powershell
-python Project/compare_surfaces.py --input Project/UPDATED_QUOTES.csv --data-label updated_quotes
+python compare_surfaces.py --input UPDATED_QUOTES.csv --data-label updated_quotes
 ```
 
 The comparison runner fits both methods from the same quote file and verifies
@@ -32,7 +40,7 @@ that expiry smile parameters and spot/rate/dividend inputs match.
 
 ```python
 import sys
-sys.path.append("Project")
+sys.path.append(".")
 from vol_surface import build_surface
 
 pchip = build_surface(method="pchip")
@@ -81,7 +89,7 @@ with carrying forward the 149-day shape.
 
 ## Comparison and Monte Carlo prices
 
-`Project/vol_surface_comparison/method_comparison.md` contains the provisional
+`vol_surface_comparison/method_comparison.md` contains the provisional
 surface results and a barrier-price table. The comparison folder also has a
 `barrier_price_results_template_<quote-hash>.csv` with one row for each barrier case and
 estimator. The Monte Carlo teammate should run both surfaces with identical
@@ -96,7 +104,7 @@ quotes cannot be joined to an updated surface. After filling the table, run
 the command with the actual generated template path:
 
 ```powershell
-python Project/compare_surfaces.py --input Project/UPDATED_QUOTES.csv --data-label updated_quotes --prices 'PATH_TO_FILLED_TEMPLATE.csv'
+python compare_surfaces.py --input UPDATED_QUOTES.csv --data-label updated_quotes --prices 'PATH_TO_FILLED_TEMPLATE.csv'
 ```
 
 The current CSV has no Monte Carlo output. Its barrier-price cells remain
@@ -118,3 +126,4 @@ unrestricted cubic-spline paths need a repaired surface or revised data.
   `cubic_spline/` folders, plus `local_vol_difference.svg`,
   `representative_local_vol.csv`, `method_comparison.csv`,
   `method_comparison.json`, and `method_comparison.md`.
+
