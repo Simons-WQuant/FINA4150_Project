@@ -1,0 +1,257 @@
+{
+  "data_label": "provisional_current_quotes",
+  "input_csv": "D:\\\u5927\u5b66\\26-27 sem1\\FINA4150\\Project\\spx_vol_surface_inputs_2026-11-18.csv",
+  "input_sha256": "6b6d10b4a754b39991ce58407f644cc349ea721f967deda64de822b4e63d957a",
+  "same_expiry_smile_fits": true,
+  "same_rate_dividend_spot": true,
+  "grid_moneyness_min": -0.35,
+  "grid_moneyness_max": 0.25,
+  "max_maturity_years": 0.504109589,
+  "reports": {
+    "pchip": "D:\\\u5927\u5b66\\26-27 sem1\\FINA4150\\Project\\vol_surface_comparison\\pchip\\surface_report.json",
+    "cubic_spline": "D:\\\u5927\u5b66\\26-27 sem1\\FINA4150\\Project\\vol_surface_comparison\\cubic_spline\\surface_report.json"
+  },
+  "methods": {
+    "pchip": {
+      "fit_rmse_iv": 0.0071683682264811225,
+      "acceptance_checks": {
+        "positive_total_variance": true,
+        "min_calendar_total_variance_increment": 2.7711093079120508e-05,
+        "negative_calendar_grid_cells": 0,
+        "min_call_convexity_proxy": -2.221617769772732e-14,
+        "negative_strike_convexity_grid_cells": 0,
+        "positive_finite_local_variance": true,
+        "invalid_local_variance_grid_cells": 0,
+        "invalid_local_variance_grid_fraction": 0.0,
+        "min_local_variance_grid": 0.006007851419943809,
+        "max_local_variance_grid": 6.911519433014516
+      }
+    },
+    "cubic_spline": {
+      "fit_rmse_iv": 0.007168368226481123,
+      "acceptance_checks": {
+        "positive_total_variance": true,
+        "min_calendar_total_variance_increment": -5.467930302861107e-07,
+        "negative_calendar_grid_cells": 1,
+        "min_call_convexity_proxy": -1.531283063016419e-14,
+        "negative_strike_convexity_grid_cells": 0,
+        "positive_finite_local_variance": false,
+        "invalid_local_variance_grid_cells": 1,
+        "invalid_local_variance_grid_fraction": 4.504707419253119e-05,
+        "min_local_variance_grid": -0.0009311286307006414,
+        "max_local_variance_grid": 3.7631534541648075
+      }
+    }
+  },
+  "representative_local_vol": [
+    {
+      "days": 30.0,
+      "t_years": 0.0821917808219178,
+      "spot_multiple": 1.0,
+      "spot": 7323.63,
+      "pchip_local_vol": 0.17980196793837838,
+      "cubic_spline_local_vol": 0.182204926121674,
+      "cubic_minus_pchip": 0.0024029581832956115
+    },
+    {
+      "days": 30.0,
+      "t_years": 0.0821917808219178,
+      "spot_multiple": 1.05,
+      "spot": 7689.811500000001,
+      "pchip_local_vol": 0.13438488441711074,
+      "cubic_spline_local_vol": 0.13467010367759127,
+      "cubic_minus_pchip": 0.00028521926048052926
+    },
+    {
+      "days": 30.0,
+      "t_years": 0.0821917808219178,
+      "spot_multiple": 1.15,
+      "spot": 8422.1745,
+      "pchip_local_vol": 0.1784393510581783,
+      "cubic_spline_local_vol": 0.18521893592127198,
+      "cubic_minus_pchip": 0.006779584863093685
+    },
+    {
+      "days": 30.0,
+      "t_years": 0.0821917808219178,
+      "spot_multiple": 1.25,
+      "spot": 9154.5375,
+      "pchip_local_vol": 0.44899186603642344,
+      "cubic_spline_local_vol": 0.5999369622076965,
+      "cubic_minus_pchip": 0.1509450961712731
+    },
+    {
+      "days": 93.0,
+      "t_years": 0.2547945205479452,
+      "spot_multiple": 1.0,
+      "spot": 7323.63,
+      "pchip_local_vol": 0.17915948384797703,
+      "cubic_spline_local_vol": 0.18369221522084206,
+      "cubic_minus_pchip": 0.004532731372865029
+    },
+    {
+      "days": 93.0,
+      "t_years": 0.2547945205479452,
+      "spot_multiple": 1.05,
+      "spot": 7689.811500000001,
+      "pchip_local_vol": 0.14548685897012154,
+      "cubic_spline_local_vol": 0.14938125139929226,
+      "cubic_minus_pchip": 0.0038943924291707233
+    },
+    {
+      "days": 93.0,
+      "t_years": 0.2547945205479452,
+      "spot_multiple": 1.15,
+      "spot": 8422.1745,
+      "pchip_local_vol": 0.12653493486026984,
+      "cubic_spline_local_vol": 0.13176708350922695,
+      "cubic_minus_pchip": 0.005232148648957102
+    },
+    {
+      "days": 93.0,
+      "t_years": 0.2547945205479452,
+      "spot_multiple": 1.25,
+      "spot": 9154.5375,
+      "pchip_local_vol": 0.16532470501062727,
+      "cubic_spline_local_vol": 0.17925274177372677,
+      "cubic_minus_pchip": 0.013928036763099505
+    },
+    {
+      "days": 149.0,
+      "t_years": 0.40821917808219177,
+      "spot_multiple": 1.0,
+      "spot": 7323.63,
+      "pchip_local_vol": 0.20166217740726025,
+      "cubic_spline_local_vol": 0.20326415687745483,
+      "cubic_minus_pchip": 0.001601979470194581
+    },
+    {
+      "days": 149.0,
+      "t_years": 0.40821917808219177,
+      "spot_multiple": 1.05,
+      "spot": 7689.811500000001,
+      "pchip_local_vol": 0.17241054398018335,
+      "cubic_spline_local_vol": 0.17553540546401658,
+      "cubic_minus_pchip": 0.00312486148383323
+    },
+    {
+      "days": 149.0,
+      "t_years": 0.40821917808219177,
+      "spot_multiple": 1.15,
+      "spot": 8422.1745,
+      "pchip_local_vol": 0.13820620591767369,
+      "cubic_spline_local_vol": 0.1431609901440392,
+      "cubic_minus_pchip": 0.004954784226365527
+    },
+    {
+      "days": 149.0,
+      "t_years": 0.40821917808219177,
+      "spot_multiple": 1.25,
+      "spot": 9154.5375,
+      "pchip_local_vol": 0.1331013902912401,
+      "cubic_spline_local_vol": 0.1388076160263802,
+      "cubic_minus_pchip": 0.005706225735140097
+    },
+    {
+      "days": 182.0,
+      "t_years": 0.4986301369863014,
+      "spot_multiple": 1.0,
+      "spot": 7323.63,
+      "pchip_local_vol": 0.25790115857994506,
+      "cubic_spline_local_vol": 0.24941693801056009,
+      "cubic_minus_pchip": -0.00848422056938497
+    },
+    {
+      "days": 182.0,
+      "t_years": 0.4986301369863014,
+      "spot_multiple": 1.05,
+      "spot": 7689.811500000001,
+      "pchip_local_vol": 0.23360630829414003,
+      "cubic_spline_local_vol": 0.22487507599287393,
+      "cubic_minus_pchip": -0.0087312323012661
+    },
+    {
+      "days": 182.0,
+      "t_years": 0.4986301369863014,
+      "spot_multiple": 1.15,
+      "spot": 8422.1745,
+      "pchip_local_vol": 0.1908016892850342,
+      "cubic_spline_local_vol": 0.18250714735839296,
+      "cubic_minus_pchip": -0.008294541926641225
+    },
+    {
+      "days": 182.0,
+      "t_years": 0.4986301369863014,
+      "spot_multiple": 1.25,
+      "spot": 9154.5375,
+      "pchip_local_vol": 0.15610162248236362,
+      "cubic_spline_local_vol": 0.14882063363817663,
+      "cubic_minus_pchip": -0.007280988844186986
+    }
+  ],
+  "difference_grid": {
+    "valid_grid_cells": 12099,
+    "invalid_grid_cells": 1,
+    "median_abs_local_vol_difference": 0.00409452953722543,
+    "max_abs_local_vol_difference": 0.7386612033477065
+  },
+  "barrier_prices": [
+    {
+      "case": "case1",
+      "estimator": "simple",
+      "monitoring": "daily",
+      "status": "pending"
+    },
+    {
+      "case": "case1",
+      "estimator": "antithetic",
+      "monitoring": "daily",
+      "status": "pending"
+    },
+    {
+      "case": "case1",
+      "estimator": "control_variate",
+      "monitoring": "daily",
+      "status": "pending"
+    },
+    {
+      "case": "case2",
+      "estimator": "simple",
+      "monitoring": "daily",
+      "status": "pending"
+    },
+    {
+      "case": "case2",
+      "estimator": "antithetic",
+      "monitoring": "daily",
+      "status": "pending"
+    },
+    {
+      "case": "case2",
+      "estimator": "control_variate",
+      "monitoring": "daily",
+      "status": "pending"
+    },
+    {
+      "case": "case3",
+      "estimator": "simple",
+      "monitoring": "weekly",
+      "status": "pending"
+    },
+    {
+      "case": "case3",
+      "estimator": "antithetic",
+      "monitoring": "weekly",
+      "status": "pending"
+    },
+    {
+      "case": "case3",
+      "estimator": "control_variate",
+      "monitoring": "weekly",
+      "status": "pending"
+    }
+  ],
+  "complete_price_rows": 0,
+  "pricing_input": null,
+  "pricing_template": "D:\\\u5927\u5b66\\26-27 sem1\\FINA4150\\Project\\vol_surface_comparison\\barrier_price_results_template_6b6d10b4.csv"
+}
