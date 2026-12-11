@@ -1,37 +1,47 @@
 # FINA4150 Project 4
 
-Group project code and data for pricing SPX up-and-out European calls with Monte Carlo simulation.
+SPX up-and-out European call: Dupire local vol plus Monte Carlo.
 
-## Volatility surface work
+```
+surface/         volatility surface (quotes, Dupire, PCHIP vs cubic)
+monte_carlo/     MC engine, demo notebook, official 18-cell results
+present/         Beamer slides for the MC stage
+```
 
-The repository contains the current extracted quotes, the smile and local-volatility implementation, and a comparison of PCHIP and cubic-spline maturity interpolation.
-
-- `vol_surface.py`: fits the smiles and exposes `sigma_loc(t, S)` for Monte Carlo.
-- `compare_surfaces.py`: runs both interpolation methods and writes comparison diagnostics.
-- `README_vol_surface.md`: model assumptions, API, checks, and limitations.
-- `vol_surface_comparison/method_comparison.md`: current provisional comparison and Monte Carlo handoff.
-- `spx_vol_surface_inputs_2026-11-18.csv`: quote input used for the current run.
-
-The assignment PDF is not included in this GitHub repository. Keep using the copy distributed to the group.
-
-## Setup and run
+## Setup
 
 ```bash
 python -m pip install -r requirements.txt
-python vol_surface.py
-python compare_surfaces.py
 ```
 
-The scripts regenerate the diagnostic tables and plots under `vol_surface_outputs/` and `vol_surface_comparison/`. The current cubic-spline surface has an invalid local-variance grid cell noted in the comparison report; review that limitation before using it for Monte Carlo.
-
-When revised quotes arrive, rerun the comparison with:
+## Surface
 
 ```bash
-python compare_surfaces.py --input PATH_TO_QUOTES.csv --data-label updated_quotes
+python surface/vol_surface.py --method cubic_spline --output-dir surface/comparison/cubic_spline
+python surface/compare_surfaces.py
+python surface/generate_3d_surface.py
+```
+
+Details: `surface/README.md`. Quote file: `surface/data/spx_vol_surface_inputs_2026-11-18.csv`.
+
+## Monte Carlo
+
+```bash
+python monte_carlo/mc_engine.py --n-paths 4000
+python monte_carlo/run_production_mc.py
+```
+
+- Engine: `monte_carlo/mc_engine.py`
+- Walkthrough: `monte_carlo/monte_carlo_demo.ipynb` (open that folder, $N=4000$)
+- Official grid: `monte_carlo/results/matrix_18cell.csv` ($N=10^5$, seed $4150$)
+
+## Slides
+
+```bash
+python present/generate_figures.py
+latexmk -xelatex -interaction=nonstopmode -cd present/mc_stage.tex
 ```
 
 ## Team workflow
 
-- Keep `main` runnable; use a branch per task and open a pull request for review.
-- Keep reusable calculations in Python files. Avoid committing virtual environments, caches, and temporary files.
-- Coordinate Monte Carlo inputs and random seeds with the surface implementation before comparing prices.
+Keep `main` runnable. Use a branch per task. Do not commit virtualenvs, caches, or LaTeX intermediates.

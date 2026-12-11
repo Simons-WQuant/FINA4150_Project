@@ -4,13 +4,37 @@ __pycache__/
 .venv/
 venv/
 
-# Notebook and operating-system artifacts
+# Notebook and OS
 .ipynb_checkpoints/
 .DS_Store
 Thumbs.db
 
-# Other course projects are outside this repository's scope
+# Local tools and lecture notes (not part of the handoff)
+.serena/
+.ref/
+
+# Generated surface diagnostics
+surface/outputs/
+
+# LaTeX intermediates
+present/*.aux
+present/*.log
+present/*.nav
+present/*.out
+present/*.snm
+present/*.toc
+present/*.vrb
+present/*.fls
+present/*.fdb_latexmk
+present/*.xdv
+present/*.synctex.gz
+
+# Archives and notebook exports
+present.zip
+monte_carlo/monte_carlo_demo.pdf
+monte_carlo/monte_carlo_demo.html
+
+# Other course projects
 Project1.pdf
 Project2.pdf
 Project3.pdf
-
