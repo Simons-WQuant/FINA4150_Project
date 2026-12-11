@@ -1,0 +1,392 @@
+% FINA4150 Project 4 — Monte Carlo stage
+% Compile: latexmk -xelatex -interaction=nonstopmode -cd present/mc_stage.tex
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage{fontspec}
+\setsansfont{Helvetica Neue}
+\setmonofont{Menlo}[Scale=0.92]
+\frenchspacing
+
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{xcolor}
+
+\definecolor{mDark}{HTML}{23373B}
+\definecolor{mTeal}{HTML}{1A6B7A}
+\definecolor{mOrange}{HTML}{EB811B}
+\definecolor{mBlue}{HTML}{3D5A80}
+\definecolor{mMuted}{HTML}{6B7C80}
+\definecolor{mFill}{HTML}{F4F6F6}
+
+\usetheme{default}
+\usecolortheme{default}
+\setbeamercolor{normal text}{fg=mDark,bg=white}
+\setbeamercolor{structure}{fg=mTeal}
+\setbeamercolor{frametitle}{fg=white,bg=mDark}
+\setbeamercolor{title}{fg=mDark}
+\setbeamercolor{subtitle}{fg=mMuted}
+\setbeamercolor{author}{fg=mMuted}
+\setbeamercolor{date}{fg=mMuted}
+\setbeamercolor{item}{fg=mTeal}
+\setbeamercolor{footline}{fg=mMuted}
+
+\setbeamerfont{frametitle}{series=\bfseries,size=\large}
+\setbeamerfont{title}{series=\bfseries,size=\LARGE}
+\setbeamerfont{subtitle}{size=\large}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\color{mOrange}$\bullet$}
+\setbeamertemplate{itemize subitem}{\color{mTeal}$\circ$}
+
+\setbeamercolor{frametitle stripe}{bg=mOrange}
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \begin{beamercolorbox}[wd=\paperwidth,ht=3.1ex,dp=1.4ex,leftskip=0.85em,rightskip=0.85em]{frametitle}%
+    \insertframetitle
+  \end{beamercolorbox}%
+  \nointerlineskip
+  \begin{beamercolorbox}[wd=\paperwidth,ht=2.2pt,dp=0pt]{frametitle stripe}%
+  \end{beamercolorbox}%
+}
+
+\setbeamertemplate{footline}{%
+  \hfill
+  {\color{mMuted}\scriptsize FINA4150 \textbullet\ Monte Carlo
+   \hspace{1.2em}\insertframenumber/\inserttotalframenumber\hspace{1.1em}}%
+  \vspace{0.55em}%
+}
+
+\newcommand{\noteN}{%
+  \par\vspace{0.18em}{\small\itshape $N=100{,}000$, seed $=4150$.}\par
+}
+
+\title{Pricing SPX Up-and-Out Calls}
+\subtitle{Monte Carlo: engine, variance reduction, local-vol skew}
+\author{FINA4150 Project 4}
+\date{Official $N=100{,}000$, seed $=4150$}
+
+\begin{document}
+
+% ------------------------------------------------------------------
+\begin{frame}[plain]
+  \vspace{1.4cm}
+  {\color{mOrange}\rule{1.6cm}{3pt}}\\[0.55cm]
+  {\bfseries\fontsize{26}{30}\selectfont\color{mDark} Pricing SPX Up-and-Out Calls}\\[0.35cm]
+  {\large\color{mMuted} Monte Carlo --- engine, variance reduction, local-vol skew}\\[1.0cm]
+  {\color{mTeal}\textbf{FINA4150 Project 4}}\\[0.35cm]
+  {\small\color{mMuted}
+  Overview \textbullet\ Engine \textbullet\ Variance reduction \textbullet\ Results \textbullet\ Interpretation}\\[0.25cm]
+  {\color{mMuted} $N=100{,}000$, seed $=4150$}
+\end{frame}
+
+% ==================================================================
+% 1. OVERVIEW
+% ==================================================================
+\begin{frame}{Overview: contract and three cases}
+  Up-and-out European call, rebate $=0$.
+  \(T=0.5\), \(K=1.05S_0=7{,}689.81\), \(S_0=7{,}323.63\),
+  \(r=3.90\%\), \(q=1.16\%\).
+  \vspace{0.35em}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.18}
+  {\small
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    & Case 1 & Case 2 & Case 3 \\
+    \midrule
+    Barrier & $115\%$ last 3M & $115\%$ then $125\%$ & linear $115\%$ to $125\%$ \\
+    Grid & daily 126 & daily 126 & weekly 26 \\
+    $B$ & $8{,}422$ after $T/2$ & $8{,}422$ then $9{,}155$ & $8{,}422$ to $9{,}155$ \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \vspace{0.25em}
+  \[
+    Y = e^{-rT}\max(S_T-K,0)\cdot\mathbf{1}_{\{\text{never }S_t\ge B_t\text{ on the grid}\}}
+  \]
+  {\small Discrete monitoring: a hit is recorded only on the grid, not continuously.}
+\end{frame}
+
+\begin{frame}{Overview: three barriers, same paths}
+  \begin{center}
+    \includegraphics[width=0.97\textwidth]{figures/barriers.png}
+  \end{center}
+  {\small Case 1 has the lowest live barrier in the last three months, so it knocks out the most.}
+\end{frame}
+
+% ==================================================================
+% 2. ENGINE
+% ==================================================================
+\begin{frame}{Engine: \texttt{price\_barrier}}
+  \vspace{0.15em}
+  {\scriptsize\texttt{price\_barrier(case, vol\_func, n\_paths, antithetic, control, z)}}
+  \vspace{0.45em}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      {\small\textbf{Inputs}\par}
+      \vspace{0.15em}
+      {\small
+      \begin{itemize}
+        \item \texttt{case} $\in\{1,2,3\}$
+        \item \texttt{vol\_func}$(S,t)\to\sigma$
+        \item shared shocks $Z$
+        \item \texttt{antithetic}: $\pm Z$
+        \item \texttt{control}: none / \texttt{vanilla} / \texttt{barrier}
+      \end{itemize}}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      {\small\textbf{Outputs}\par}
+      \vspace{0.15em}
+      {\small
+      \begin{itemize}
+        \item price, SE, 95\% CI
+        \item knock-out rate
+        \item $\rho$, $\beta_{\mathrm{cv}}$, $V^*$
+        \item work $\eta$ and $y$
+      \end{itemize}}
+    \end{column}
+  \end{columns}
+  \vspace{0.7em}
+  {\small One function prices every cell. Constant vs local vol is only a change of
+  \texttt{vol\_func}. Same $Z$ within each case, so the 18 cells are paired.}
+\end{frame}
+
+\begin{frame}{Engine logic: the price}
+  \[
+    V_0=\mathbb{E}^{\mathbb{Q}}\big[e^{-rT}(S_T-K)^+\mathbf{1}_{\{\tau>T\}}\big]
+    =\mathbb{E}^{\mathbb{Q}}[Y]
+  \]
+  \vspace{-0.15em}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.58\textwidth}
+      {\small
+      \begin{align*}
+        \tau
+        &= \inf\{t_i\in\mathcal{G}:S_{t_i}\ge B_{t_i}\},\\
+        Y
+        &= e^{-rT}(S_T-K)^+\mathbf{1}_{\{\tau>T\}},\\
+        \hat V_N
+        &= \frac1N\sum_{j=1}^N Y^{(j)},
+        \quad
+        \mathrm{s.e.}=\frac{s}{\sqrt N}.
+      \end{align*}}
+      {\small $\mathcal{G}$ is the discrete grid (daily 126 or weekly 26).
+      Intra-step hits are not recorded, so this is not a continuous UOC.
+      Shared $Z$ couples $(Y^{\mathrm{IV}},Y^{\mathrm{loc}})$ and the three estimators.}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \centering
+      \begin{tikzpicture}[
+        font=\scriptsize\sffamily,
+        node distance=2.4mm,
+        box/.style={
+          draw=mTeal, line width=0.7pt,
+          rounded corners=2pt,
+          fill=mFill, text=mDark,
+          align=center, inner xsep=5pt, inner ysep=4.5pt,
+          minimum height=0.84cm, text width=3.35cm,
+        },
+        arr/.style={-{Latex[length=2.0mm]}, mOrange, line width=0.95pt},
+      ]
+        \node[box] (z) {$Z\sim N(0,1)$, grid $\mathcal{G}$};
+        \node[box, below=of z] (vol) {$\sigma(t,S)$: IV or Dupire};
+        \node[box, below=of vol] (path) {log-step $S$ on $\mathcal{G}$};
+        \node[box, below=of path] (pay) {$Y$, $\mathbf{1}_{\{\tau>T\}}$};
+        \node[box, below=of pay] (est) {$\hat V_N$, SE, $\rho$, $y$};
+        \draw[arr] (z) -- (vol);
+        \draw[arr] (vol) -- (path);
+        \draw[arr] (path) -- (pay);
+        \draw[arr] (pay) -- (est);
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Path generation under $\mathbb{Q}$}
+  The expectation is under the risk-neutral SDE
+  \[
+    \frac{dS_t}{S_t}=(r-q)\,dt+\sigma(t,S_t)\,dW_t^{\mathbb{Q}}.
+  \]
+  \[
+    \sigma(t,S_t)=
+    \begin{cases}
+      \sigma_{\mathrm{IV}}(T,K)=18.24\% & \text{constant vol (GBM)}\\[0.15em]
+      \sigma_{\mathrm{loc}}(t,S_t) & \text{Dupire local vol}
+    \end{cases}
+  \]
+  Freeze $\sigma$ over $\Delta t$ and take the exact log-step (L05):
+  \[
+    S_{t+\Delta t}
+    =S_t\exp\bigl((r-q-\tfrac12\sigma^2)\Delta t+\sigma\sqrt{\Delta t}\,Z\bigr),
+    \quad Z\sim N(0,1).
+  \]
+  {\small Headline scheme is this log-step, not Euler--Maruyama.
+  One illegal cubic cell uses an implied-vol fallback.}
+\end{frame}
+
+\begin{frame}{Experiment matrix: $3\times 2\times 3=18$}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.22}
+  \setlength{\tabcolsep}{5pt}
+  {\small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    3 barrier cases & 2 vol models & 3 MC methods \\
+    \midrule
+    Case 1: 115\% last 3M, daily
+      & Constant: market IV
+      & Plain \\
+    Case 2: 115\% then 125\%, daily
+      & Local: cubic Dupire
+      & Antithetic \\
+    Case 3: 115\% to 125\%, weekly
+      &
+      & CV: BS call \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \vspace{0.45em}
+  {\small Shared $Z$ within each case. RR+Broadie barrier control sits outside the 18.}
+\end{frame}
+
+% ==================================================================
+% 3. VARIANCE REDUCTION
+% ==================================================================
+\begin{frame}{Antithetic variates}
+  Pair $+Z$ with $-Z$ and average the discounted payoffs (L05):
+  \[
+    \overline V=\frac1n\sum_{j=1}^n\frac{V_j^++V_j^-}{2},\qquad \eta=2.
+  \]
+  Beats plain MC when
+  \[
+    y=2\,\frac{\mathrm{Var}\bigl((V^++V^-)/2\bigr)}{\mathrm{Var}(V^+)}<1,
+  \]
+  i.e.\ when $\mathrm{cov}(V^+,V^-)<0$. That holds if $Y$ is monotone in the path.
+  \vspace{0.2em}
+
+  {\small An UOC is only mildly non-monotone: a knock-out sends $Y$ to 0.
+  Antithetic is still worth the extra work in every cell of the 18.}
+\end{frame}
+
+\begin{frame}{Control variates}
+  On the same path, add a payoff $V_a$ with known mean $V^*$ (L05):
+  \[
+    \overline V_c=\overline V+\beta_{\mathrm{cv}}(V^*-\overline V_a),\qquad
+    \beta_{\mathrm{cv}}^*=\frac{\mathrm{Cov}(V,V_a)}{\mathrm{Var}(V_a)}.
+  \]
+  Minimal variance $\mathrm{Var}(\overline V)\,(1-\rho^2)$. Relative factor
+  $y=\eta(1-\rho^2)$. Lecture threshold $|\rho|>0.707$ is for $\eta=2$.
+  \vspace{0.25em}
+
+  {\small Our 18-cell control is the \textbf{BS European call} on the same path, so
+  $\eta\approx 1$ and $y\approx 1-\rho^2$. $V^*\approx 265$. Dupire reprices vanillas,
+  so this $V^*$ is valid under local vol.
+  GBM Case 1 extra (outside the 18): RR + Broadie 115\% UOC, $\rho=0.97$, $y=0.056$.}
+\end{frame}
+
+% ==================================================================
+% 4. RESULTS
+% ==================================================================
+\begin{frame}{Results: constant IV vs cubic local vol}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.52\textwidth}
+      \includegraphics[width=\textwidth]{figures/prices.png}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \renewcommand{\arraystretch}{1.16}
+      {\small
+      \begin{tabular}{@{}lrr@{}}
+        \toprule
+        Plain MC & Const.\ IV & Cubic LV \\
+        \midrule
+        Case 1 & 34.77 & 61.12 \\
+        Case 2 & 115.02 & 195.08 \\
+        Case 3 & 132.36 & 208.59 \\
+        \bottomrule
+      \end{tabular}}
+      \noteN
+      {\small Local vol is $\sim$1.6--1.8$\times$ the constant-IV price
+      in every case. Error bars are 95\% CI.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Results: knock-out rates}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.52\textwidth}
+      \includegraphics[width=\textwidth]{figures/ko_rates.png}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \renewcommand{\arraystretch}{1.16}
+      {\scriptsize
+      \begin{tabular}{@{}lrrrr@{}}
+        \toprule
+        & KO$_c$ & KO$_{\ell}$ & $E[Y\mid\mathrm{alive}]$ \\
+        \midrule
+        1 & 25.3\% & 24.8\% & 46.5 / 81.3 \\
+        2 & 14.3\% & 6.7\% & 134 / 209 \\
+        3 & 9.9\% & 4.3\% & 147 / 218 \\
+        \bottomrule
+      \end{tabular}}
+      \vspace{0.4em}
+
+      {\small Case 1: KO barely moves, price almost doubles.
+      Cases 2--3: local vol knocks out \emph{less}, and is still more expensive.
+      The gap is the surviving $S_T$, not the knock-out count.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==================================================================
+% 5. INTERPRETATION
+% ==================================================================
+\begin{frame}{Why local vol is more expensive: skew}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.54\textwidth}
+      \includegraphics[width=\textwidth]{figures/localvol.png}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      {\small
+      Constant $\sigma_{\mathrm{IV}}(T,K)=18.24\%$ matches \textbf{one} vanilla.
+      Dupire $\sigma_{\mathrm{loc}}(t,S)$ matches the whole smile.\\[0.4em]
+      UOC $=$ vanilla $-$ UIC. The UIC lives on the 115--125\% wing
+      that a single 105\% IV never sees.\\[0.4em]
+      Near those barriers the short-end local vol is much steeper than 18\%.
+      Surviving paths are more valuable: $E[Y\mid\mathrm{alive}]$
+      46.5 vs 81.3 on Case 1.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Case 1--3 ranking}
+  Both vol models give the same order: \textbf{Case 1 $<$ Case 2 $<$ Case 3}.
+  \vspace{0.35em}
+  \begin{itemize}
+    \item \textbf{Case 1 cheapest.} Live 115\% for the last 3M, easiest knock-out
+          (KO $\approx 25\%$).
+    \item \textbf{Case 2 higher.} Second-half barrier jumps to 125\%; the same rally
+          often survives (local KO $6.7\%$).
+    \item \textbf{Case 3 highest.} Barrier ramps up and is checked only weekly.
+          Discrete monitoring misses intra-step hits, so a weekly UOC is more expensive.
+  \end{itemize}
+  \vspace{0.25em}
+  {\small Skew lifts every local-vol price; it does not change the ranking.
+  The ranking is how easy the barrier is to hit.}
+\end{frame}
+
+\begin{frame}{Variance reduction: what actually helped}
+  \begin{center}
+    \includegraphics[width=0.97\textwidth]{figures/efficiency.png}
+  \end{center}
+  {\small $y=\eta\,\sigma_1^2/\sigma_2^2$. Beats plain when $y<1$.
+  Antithetic ($\eta=2$) helps every cell.
+  Vanilla CV ($\eta\approx 1$, $y\approx 1-\rho^2$) dies on Case 1
+  ($\rho=0.07$/$0.14$): knock-outs send $Y=0$ while the vanilla stays large.
+  It pays on local-vol Cases 2--3 ($\rho=0.68$/$0.71$, $y=0.54$/$0.49$).}
+\end{frame}
+
+\end{document}
