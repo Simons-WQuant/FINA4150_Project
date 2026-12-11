@@ -30,8 +30,8 @@ PARAMETER_NAMES = ("atm_variance", "skew", "curvature", "wing_decay")
 METHODS = ("pchip", "cubic_spline")
 ASSUMED_RATE = 0.039
 ASSUMED_DIVIDEND = 0.011636
-DEFAULT_INPUT = Path(__file__).with_name("spx_vol_surface_inputs_2026-11-18.csv")
-DEFAULT_OUTPUT = Path(__file__).with_name("vol_surface_outputs")
+DEFAULT_INPUT = Path(__file__).resolve().parent / "data" / "spx_vol_surface_inputs_2026-11-18.csv"
+DEFAULT_OUTPUT = Path(__file__).resolve().parent / "outputs"
 
 
 def _normal_cdf(x: np.ndarray) -> np.ndarray:

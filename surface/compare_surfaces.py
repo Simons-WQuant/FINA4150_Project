@@ -20,7 +20,7 @@ import numpy as np
 from vol_surface import DEFAULT_INPUT, build_surface, generate_outputs
 
 
-DEFAULT_COMPARISON_OUTPUT = Path(__file__).with_name("vol_surface_comparison")
+DEFAULT_COMPARISON_OUTPUT = Path(__file__).resolve().parent / "comparison"
 CASES = ("case1", "case2", "case3")
 ESTIMATORS = ("simple", "antithetic", "control_variate")
 PRICE_FIELDS = ("input_sha256", "case", "estimator", "pchip_price", "pchip_se", "cubic_spline_price",
