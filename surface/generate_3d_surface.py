@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import argparse
+import html
 import json
 from pathlib import Path
 
 import numpy as np
 
+from ssvi_surface import build_surface as build_ssvi
 from vol_surface import DEFAULT_INPUT, METHODS, build_surface
 
 
@@ -33,12 +35,12 @@ button{cursor:pointer;margin-top:14px}button:hover,select:hover{border-color:#6b
 <header><h1>SPX Volatility Surface</h1><p id="subtitle">Interactive 3D view · drag to rotate · scroll to zoom</p></header>
 <main class="layout"><section class="card chart"><canvas id="surface"></canvas></section>
 <aside class="card controls"><h2>Surface controls</h2>
-<label for="method">Maturity interpolation</label><select id="method"><option value="pchip">PCHIP</option><option value="cubic_spline">Cubic spline</option></select>
+<label for="method">Maturity interpolation</label><select id="method"><option value="ssvi">Constrained SSVI</option><option value="pchip">PCHIP</option><option value="cubic_spline">Cubic spline</option></select>
 <label for="metric">Surface height</label><select id="metric"><option value="iv">Implied volatility</option><option value="lv">Local volatility</option></select>
-<button id="reset">Reset view</button><div class="pill">Quote set: provisional</div>
-<p class="hint">Axes: log-forward moneyness, maturity in years, and volatility. Gray gaps mark invalid or non-positive local variance. Surface grid uses the same checked domain as the comparison report.</p>
-<p class="hint">Current quotes contain only five near-ATM observations at the six-month expiry. The upper wing uses the documented tenor shape extension.</p></aside></main>
-<div class="footer">Source quotes: spx_vol_surface_inputs_2026-11-18.csv · rates/dividends held at 3.90% / 1.1636%</div>
+<button id="reset">Reset view</button><div class="pill">Quote set: __QUOTE_SET__</div>
+<p class="hint">The moneyness axis starts at 0 (at-the-money forward) and extends to 0.25, covering the upper barrier wing. Gray gaps mark invalid local variance.</p>
+<p class="hint">This is a calibration diagnostic. Invalid local-vol regions must be resolved before Monte Carlo pricing. Check the comparison report for calendar and convexity results.</p></aside></main>
+<div class="footer">Source quotes: __SOURCE__ · rate / dividend yield: __RATE__ / __DIVIDEND__</div>
 <script>
 const DATA=__DATA__;
 const canvas=document.getElementById('surface'),ctx=canvas.getContext('2d');
@@ -72,9 +74,9 @@ function draw(){
  ctx.fillStyle='#c4d2e5';ctx.font='12px Segoe UI,Arial';ctx.textAlign='center';ctx.fillText('Log-forward moneyness  y = ln(K/F)',(origin.x+xend.x)/2+18,(origin.y+xend.y)/2+24);
  ctx.fillText('Maturity  T (years)',(origin.x+yend.x)/2-8,(origin.y+yend.y)/2+22);
  ctx.save();ctx.translate(zend.x-15,zend.y);ctx.rotate(-pitch*.7);ctx.fillText(metric==='iv'?'Implied volatility':'Local volatility',0,0);ctx.restore();
- for(let k=0;k<=4;k++){let q=k/4,p=project(-1+2*q,-1,0,w,h);ctx.fillStyle='#8fa2bd';ctx.font='10px Segoe UI,Arial';ctx.fillText((-0.35+q*.60).toFixed(2),p.x,p.y+14);let pt=project(-1,-1+2*q,0,w,h);ctx.fillText((q*DATA.maxT).toFixed(2),pt.x-14,pt.y+3)}
+ for(let k=0;k<=4;k++){let q=k/4,p=project(-1+2*q,-1,0,w,h);ctx.fillStyle='#8fa2bd';ctx.font='10px Segoe UI,Arial';ctx.fillText((q*.25).toFixed(2),p.x,p.y+14);let pt=project(-1,-1+2*q,0,w,h);ctx.fillText((q*DATA.maxT).toFixed(2),pt.x-14,pt.y+3)}
  ctx.fillStyle='#d7e3f3';ctx.fillText('0%',w-56,34);ctx.fillStyle='#f87171';ctx.fillRect(w-42,24,12,12);ctx.fillStyle='#d7e3f3';ctx.fillText(metric==='iv'?'Vol (%)':'Local vol (%)',w-70,54);
- ctx.fillStyle='#93a8c3';ctx.textAlign='left';ctx.fillText(`${method==='pchip'?'PCHIP':'Cubic spline'} · ${ny} × ${nx} grid · drag to rotate`,16,h-16);
+ ctx.fillStyle='#93a8c3';ctx.textAlign='left';ctx.fillText(`${method==='ssvi'?'SSVI':method==='pchip'?'PCHIP':'Cubic spline'} · ${ny} × ${nx} grid · drag to rotate`,16,h-16);
 }
 canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
 canvas.addEventListener('pointermove',e=>{if(!drag)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag={x:e.clientX,y:e.clientY};yaw+=dx*.008;pitch=clamp(pitch+dy*.008,.18,1.42);draw()});
@@ -89,10 +91,10 @@ def make_data(csv_path: Path) -> dict[str, object]:
     built: dict[str, object] = {}
     max_t = 0.0
     times = np.linspace(0.001, 0.504, 48)
-    ys = np.linspace(-0.35, 0.25, 64)
+    ys = np.linspace(0.0, 0.25, 64)
     tt, yy = np.meshgrid(times, ys, indexing="ij")
-    for method in METHODS:
-        surface = build_surface(csv_path, method=method)
+    for method in (*METHODS, "ssvi"):
+        surface = build_ssvi(csv_path) if method == "ssvi" else build_surface(csv_path, method=method)
         max_t = surface.max_maturity
         tgrid = np.linspace(0.001, surface.max_maturity, len(times))
         tmesh, ymesh = np.meshgrid(tgrid, ys, indexing="ij")
@@ -102,19 +104,27 @@ def make_data(csv_path: Path) -> dict[str, object]:
         built[method] = {"iv": {"values": np.round(iv, 6).tolist()},
                          "lv": {"values": [[None if not np.isfinite(v) else round(float(v), 6) for v in row] for row in lv]}}
     built["maxT"] = max_t
+    built["rate"] = surface.rate
+    built["dividend"] = surface.dividend
     return built
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=DEFAULT_INPUT)
-    parser.add_argument("--output", type=Path, default=Path(__file__).with_name("vol_surface_3d.html"))
+    parser.add_argument("--output", type=Path, default=Path(__file__).with_name("vol_surface_3d_current.html"))
     args = parser.parse_args()
-    payload = json.dumps(make_data(args.input), separators=(",", ":"), allow_nan=False)
-    html = HTML_TEMPLATE.replace("__DATA__", payload)
-    args.output.write_text(html, encoding="utf-8")
+    data = make_data(args.input)
+    payload = json.dumps(data, separators=(",", ":"), allow_nan=False)
+    html_text = HTML_TEMPLATE.replace("__DATA__", payload)
+    html_text = html_text.replace("__QUOTE_SET__", html.escape(args.input.stem) + " · diagnostic")
+    html_text = html_text.replace("__SOURCE__", html.escape(args.input.name))
+    html_text = html_text.replace("__RATE__", f"{100*data['rate']:.4f}%")
+    html_text = html_text.replace("__DIVIDEND__", f"{100*data['dividend']:.4f}%")
+    args.output.write_text(html_text, encoding="utf-8")
     print(f"Wrote interactive 3D surface: {args.output.resolve()}")
 
 
 if __name__ == "__main__":
     main()
+
