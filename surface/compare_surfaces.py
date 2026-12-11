@@ -1,6 +1,6 @@
 """Run a like-for-like PCHIP versus cubic-spline surface comparison.
 
-The default run uses the existing quotes and is explicitly provisional.
+The default run uses the prepared 10 December 2026 quote set.
 Pass --input with a revised CSV and --data-label updated when it arrives.
 Barrier prices are imported from the Monte Carlo teammate's shared-settings
 table; blank prices remain pending rather than being inferred from surfaces.
@@ -20,7 +20,7 @@ import numpy as np
 from vol_surface import DEFAULT_INPUT, build_surface, generate_outputs
 
 
-DEFAULT_COMPARISON_OUTPUT = Path(__file__).resolve().parent / "comparison"
+DEFAULT_COMPARISON_OUTPUT = Path(__file__).with_name("vol_surface_comparison_2026-12-10_v2_clean25")
 CASES = ("case1", "case2", "case3")
 ESTIMATORS = ("simple", "antithetic", "control_variate")
 PRICE_FIELDS = ("input_sha256", "case", "estimator", "pchip_price", "pchip_se", "cubic_spline_price",
@@ -35,7 +35,7 @@ def _write_csv(path: Path, headers: tuple[str, ...] | list[str], rows: list[list
 
 
 def _value(value: float | None, decimals: int = 5) -> str:
-    return "pending" if value is None or not math.isfinite(value) else f"{value:.{decimals}f}"
+    return "invalid" if value is None or not math.isfinite(value) else f"{value:.{decimals}f}"
 
 
 def _safe_local_vol(surface, t: float, spot: float) -> float | None:
@@ -162,7 +162,7 @@ def _read_price_results(path: Path, input_sha256: str) -> list[dict[str, object]
 
 def compare_methods(csv_path: str | Path = DEFAULT_INPUT,
                     output_dir: str | Path = DEFAULT_COMPARISON_OUTPUT,
-                    data_label: str = "provisional_current_quotes",
+                    data_label: str = "cleaned_2026-12-10_v2_otm25",
                     price_csv: str | Path | None = None) -> dict[str, object]:
     """Generate identical-grid surface diagnostics and an optional price join."""
     csv_path = Path(csv_path).resolve()
@@ -251,7 +251,7 @@ def compare_methods(csv_path: str | Path = DEFAULT_INPUT,
     for row in metric_rows:
         md.append(f"| {row[0]} | {row[1]:.4f} | {row[2]} | {row[4]} | {row[5]} |")
     md.extend(["", "The quoted RMSE is in volatility units. Calendar, strike convexity, and local-vol checks use the same maturity/moneyness grid.",
-               "Cubic-spline cells with invalid local variance are shaded gray in its local-volatility plot and raise `ValueError` through `sigma_loc(t, S)`.", "",
+               "Cells with invalid local variance are shaded gray in each local-volatility plot and raise `ValueError` through `sigma_loc(t, S)`.", "",
                "## Representative local volatility", "",
                "| Days | Spot / S0 | PCHIP | Cubic spline | Cubic - PCHIP |",
                "|---:|---:|---:|---:|---:|"])
@@ -276,15 +276,16 @@ def compare_methods(csv_path: str | Path = DEFAULT_INPUT,
     upper_long = next(row for row in reversed(representatives) if row["spot_multiple"] == 1.25)
     if upper_short["cubic_minus_pchip"] is not None and upper_long["cubic_minus_pchip"] is not None:
         md.append(f"At 125% of spot, cubic spline changes local volatility by {upper_short['cubic_minus_pchip']:+.3f} at {upper_short['days']:.0f} days and {upper_long['cubic_minus_pchip']:+.3f} at {upper_long['days']:.0f} days. The same expiry smiles therefore lead to different local-vol dynamics between tenors.")
+    invalid_pchip = reports["pchip"]["acceptance_checks"]["invalid_local_variance_grid_cells"]
     invalid_cubic = reports["cubic_spline"]["acceptance_checks"]["invalid_local_variance_grid_cells"]
-    if invalid_cubic:
-        md.append(f"On these {'provisional ' if provisional else ''}quotes, cubic spline has {invalid_cubic} non-positive or non-finite local-variance grid cell(s). Its pricing interface raises at such points; inspect or repair the spline before using it for unrestricted paths.")
+    if invalid_pchip or invalid_cubic:
+        md.append(f"PCHIP has {invalid_pchip} and cubic spline has {invalid_cubic} non-positive or non-finite local-variance grid cells. `sigma_loc` raises at these points. Neither current surface is suitable for unrestricted Monte Carlo paths; resolve the quote/fit arbitrage first.")
     else:
         md.append("Both surfaces have positive finite local variance on the checked grid.")
     if pchip.fits[-1].sparse_atm_anchor:
         md.append("The six-month smile has only sparse near-ATM quotes. Upper-wing local vol, especially near the 125% barrier, depends on the documented last-tenor shape extension.")
     if not result["complete_price_rows"]:
-        md.append(f"Barrier price differences and Monte Carlo uncertainty remain pending. Fill `{template.name}` and rerun with `--prices`.")
+        md.append(f"Barrier price differences and Monte Carlo uncertainty remain pending. After both surfaces pass the checks, fill `{template.name}` and rerun with `--prices`.")
     else:
         completed = [row for row in prices if row["status"] == "complete"]
         largest = max(completed, key=lambda row: abs(row["difference_cubic_minus_pchip"]))
@@ -298,7 +299,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=DEFAULT_INPUT, help="Quote CSV to compare")
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_COMPARISON_OUTPUT)
-    parser.add_argument("--data-label", default="provisional_current_quotes")
+    parser.add_argument("--data-label", default="cleaned_2026-12-10_v2_otm25")
     parser.add_argument("--prices", type=Path, help="Completed Monte Carlo price comparison CSV")
     args = parser.parse_args()
     result = compare_methods(args.input, args.output_dir, args.data_label, args.prices)
@@ -309,3 +310,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
