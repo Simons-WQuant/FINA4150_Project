@@ -2,6 +2,8 @@
 
 The current calibration uses 4,202 cleaned quotes across 13 expiries at spot 7046.57, rate 3.91% and dividend yield 1.1742%. The cleaning report documents all filters and the two corrected fields. To reproduce the run from the Project directory:
 
+The GitHub copy of the cleaned CSV keeps the model columns at 11 significant digits. It has the same 4,202 observations and reproduces the SSVI RMSE to nine decimal places. The full local CSV also keeps audit columns for the original forward and moneyness values. The raw v2 source is needed to rerun the cleaning scripts.
+
     python prepare_model_input.py
     python compare_surfaces.py
     python ssvi_surface.py
