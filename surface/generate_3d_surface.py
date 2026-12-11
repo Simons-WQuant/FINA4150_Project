@@ -38,7 +38,7 @@ button{cursor:pointer;margin-top:14px}button:hover,select:hover{border-color:#6b
 <label for="method">Maturity interpolation</label><select id="method"><option value="ssvi">Constrained SSVI</option><option value="pchip">PCHIP</option><option value="cubic_spline">Cubic spline</option></select>
 <label for="metric">Surface height</label><select id="metric"><option value="iv">Implied volatility</option><option value="lv">Local volatility</option></select>
 <button id="reset">Reset view</button><div class="pill">Quote set: __QUOTE_SET__</div>
-<p class="hint">The moneyness axis starts at 0 (at-the-money forward) and extends to 0.25, covering the upper barrier wing. Gray gaps mark invalid local variance.</p>
+<p class="hint">Log-forward moneyness spans both wings, from -0.35 to +0.25. At 0 the strike equals the forward. Gray gaps mark invalid local variance.</p>
 <p class="hint">This is a calibration diagnostic. Invalid local-vol regions must be resolved before Monte Carlo pricing. Check the comparison report for calendar and convexity results.</p></aside></main>
 <div class="footer">Source quotes: __SOURCE__ · rate / dividend yield: __RATE__ / __DIVIDEND__</div>
 <script>
@@ -74,7 +74,7 @@ function draw(){
  ctx.fillStyle='#c4d2e5';ctx.font='12px Segoe UI,Arial';ctx.textAlign='center';ctx.fillText('Log-forward moneyness  y = ln(K/F)',(origin.x+xend.x)/2+18,(origin.y+xend.y)/2+24);
  ctx.fillText('Maturity  T (years)',(origin.x+yend.x)/2-8,(origin.y+yend.y)/2+22);
  ctx.save();ctx.translate(zend.x-15,zend.y);ctx.rotate(-pitch*.7);ctx.fillText(metric==='iv'?'Implied volatility':'Local volatility',0,0);ctx.restore();
- for(let k=0;k<=4;k++){let q=k/4,p=project(-1+2*q,-1,0,w,h);ctx.fillStyle='#8fa2bd';ctx.font='10px Segoe UI,Arial';ctx.fillText((q*.25).toFixed(2),p.x,p.y+14);let pt=project(-1,-1+2*q,0,w,h);ctx.fillText((q*DATA.maxT).toFixed(2),pt.x-14,pt.y+3)}
+ for(let k=0;k<=4;k++){let q=k/4,p=project(-1+2*q,-1,0,w,h);ctx.fillStyle='#8fa2bd';ctx.font='10px Segoe UI,Arial';ctx.fillText((-0.35+q*.60).toFixed(2),p.x,p.y+14);let pt=project(-1,-1+2*q,0,w,h);ctx.fillText((q*DATA.maxT).toFixed(2),pt.x-14,pt.y+3)}
  ctx.fillStyle='#d7e3f3';ctx.fillText('0%',w-56,34);ctx.fillStyle='#f87171';ctx.fillRect(w-42,24,12,12);ctx.fillStyle='#d7e3f3';ctx.fillText(metric==='iv'?'Vol (%)':'Local vol (%)',w-70,54);
  ctx.fillStyle='#93a8c3';ctx.textAlign='left';ctx.fillText(`${method==='ssvi'?'SSVI':method==='pchip'?'PCHIP':'Cubic spline'} · ${ny} × ${nx} grid · drag to rotate`,16,h-16);
 }
@@ -91,7 +91,7 @@ def make_data(csv_path: Path) -> dict[str, object]:
     built: dict[str, object] = {}
     max_t = 0.0
     times = np.linspace(0.001, 0.504, 48)
-    ys = np.linspace(0.0, 0.25, 64)
+    ys = np.linspace(-0.35, 0.25, 64)
     tt, yy = np.meshgrid(times, ys, indexing="ij")
     for method in (*METHODS, "ssvi"):
         surface = build_ssvi(csv_path) if method == "ssvi" else build_surface(csv_path, method=method)
