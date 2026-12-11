@@ -42,6 +42,9 @@ recomputed using the stated fixed carry; `RawForward` and
 `RawLogMoneyness` remain in the delivered CSV. `RelativeSpread` and
 `CalibrationSide` explain each retained quote.
 
+The GitHub repository carries a compact model-column export with the same
+4,202 observations. The full local CSV retains these audit columns.
+
 Finite source IVs reprice their own midpoint under the row's `S0`, `r`, and
 `q`, but the two option types are not mutually consistent. In the original
 v2 source, the fixed-carry put–call parity value lies outside the quoted
