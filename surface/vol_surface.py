@@ -7,10 +7,9 @@ nodes. It uses only NumPy and the Python standard library. The public API is
 ``build_surface(path, method="pchip")`` followed by ``surface.sigma_loc(t, spot)``.
 
 Times are ACT/365 years, rates and dividend yields are continuously
-compounded, and ``t`` is measured from the CSV valuation date.  At the sparse
-184-day expiry, the observed quotes anchor the ATM variance; skew, curvature,
-and wing decay are linearly extrapolated from the previous three fitted
-expiries.  ``sparse_shape_sensitivity`` provides a carry-forward comparison.
+compounded and constant within each CSV, and ``t`` is measured from its
+valuation date.  When the final expiry is sparse, its ATM variance is anchored
+to quotes and smile shape is extrapolated from prior expiries.
 """
 
 from __future__ import annotations
@@ -28,10 +27,8 @@ import numpy as np
 
 PARAMETER_NAMES = ("atm_variance", "skew", "curvature", "wing_decay")
 METHODS = ("pchip", "cubic_spline")
-ASSUMED_RATE = 0.039
-ASSUMED_DIVIDEND = 0.011636
-DEFAULT_INPUT = Path(__file__).resolve().parent / "data" / "spx_vol_surface_inputs_2026-11-18.csv"
-DEFAULT_OUTPUT = Path(__file__).resolve().parent / "outputs"
+DEFAULT_INPUT = Path(__file__).with_name("Input") / "spx_model_input_2026-12-10_v2.csv"
+DEFAULT_OUTPUT = Path(__file__).with_name("vol_surface_outputs_clean25")
 
 
 def _normal_cdf(x: np.ndarray) -> np.ndarray:
@@ -492,17 +489,18 @@ def _fit_points(points: list[dict[str, float]]) -> list[SmileFit]:
 def build_surface(csv_path: str | Path = DEFAULT_INPUT, method: str = "pchip") -> LocalVolSurface:
     """Read, aggregate, and fit the input quotes into a local-vol surface."""
     rows = _read_quotes(Path(csv_path))
-    if any(abs(float(row["r"])-ASSUMED_RATE) > 1e-8 or
-           abs(float(row["q"])-ASSUMED_DIVIDEND) > 1e-8 for row in rows):
-        raise ValueError("Quote CSV rate or dividend differs from the group's fixed 3.9%/1.1636% assumptions")
-    if any(abs(float(row["Forward"])-float(row["S0"])*math.exp((ASSUMED_RATE-ASSUMED_DIVIDEND)*float(row["T"])))
+    spot = float(np.median([float(row["S0"]) for row in rows]))
+    rate = float(np.median([float(row["r"]) for row in rows]))
+    dividend = float(np.median([float(row["q"]) for row in rows]))
+    if any(abs(float(row["S0"])-spot) > 1e-6 or
+           abs(float(row["r"])-rate) > 1e-8 or
+           abs(float(row["q"])-dividend) > 1e-8 for row in rows):
+        raise ValueError("Quote CSV must use one constant spot, rate and dividend yield")
+    if any(abs(float(row["Forward"])-float(row["S0"])*math.exp((rate-dividend)*float(row["T"])))
            /float(row["Forward"]) > 1e-6 for row in rows):
-        raise ValueError("Quote CSV forward is inconsistent with the fixed spot/rate/dividend assumptions")
+        raise ValueError("Quote CSV forward is inconsistent with its spot/rate/dividend assumptions")
     points, diagnostics = _group_quotes(rows)
     fits = _fit_points(points)
-    spot = float(np.median([float(r["S0"]) for r in rows]))
-    rate = ASSUMED_RATE
-    dividend = ASSUMED_DIVIDEND
     surface = LocalVolSurface(fits, spot, rate, dividend, method)
     surface._points = points
     surface.diagnostics = diagnostics
@@ -741,3 +739,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
